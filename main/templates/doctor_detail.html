@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dr. {{ doctor.name }} - Dental Clinic{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="glass-card" data-aos="fade-up">
+            <a href="javascript:history.back()" class="btn-outline mb-4">
+                <i class="fas fa-arrow-left me-2"></i>Orqaga
+            </a>
+            
+            <div class="row">
+                <div class="col-md-4 text-center" data-aos="fade-right">
+                    <div class="medical-logo mb-3">
+                        <i class="fas fa-user-md fa-4x text-primary"></i>
+                    </div>
+                </div>
+                <div class="col-md-8" data-aos="fade-left">
+                    <h2 class="mb-3">Dr. {{ doctor.name }}</h2>
+                    <p class="lead mb-2">
+                        <i class="fas fa-stethoscope text-primary me-2"></i>
+                        {{ doctor.specialization }}
+                    </p>
+                    <p class="mb-2">
+                        <i class="fas fa-briefcase text-primary me-2"></i>
+                        Tajriba: {{ doctor.experience }} yil
+                    </p>
+                    <p class="mb-4">
+                        <i class="fas fa-phone text-primary me-2"></i>
+                        {{ doctor.phone }}
+                    </p>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <h3 class="mb-4">Navbatga yozilish</h3>
+            
+            <form id="appointmentForm" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="doctor_id" value="{{ doctor.id }}" id="doctor_id">
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Ism familya</label>
+                        <input type="text" class="form-control" id="full_name" value="Islam Tursunov" required>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Telefon</label>
+                        <input type="tel" class="form-control" id="phone" value="+998947690776" required>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Sana</label>
+                        <input type="date" class="form-control" id="date" value="2026-03-13" required>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Vaqt</label>
+                        <select class="form-select" id="time" required>
+                            <option value="">Vaqt tanlang</option>
+                            <option value="09:00">09:00</option>
+                            <option value="10:00">10:00</option>
+                            <option value="11:00" selected>11:00</option>
+                            <option value="12:00">12:00</option>
+                            <option value="14:00">14:00</option>
+                            <option value="15:00">15:00</option>
+                            <option value="16:00">16:00</option>
+                            <option value="17:00">17:00</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Izoh</label>
+                    <textarea class="form-control" id="notes" rows="3">tishim og'riyapti</textarea>
+                </div>
+                
+                <button type="button" class="btn-gradient" id="submitBtn" onclick="bookAppointment()">
+                    <i class="fas fa-calendar-check me-2"></i>Navbatga yozilish
+                </button>
+            </form>
+            
+            <div id="message" class="mt-3"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function bookAppointment() {
+    const submitBtn = document.getElementById('submitBtn');
+    const originalText = submitBtn.innerHTML;
+    
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Yuborilmoqda...';
+    
+    const data = {
+        doctor_id: document.getElementById('doctor_id').value,
+        full_name: document.getElementById('full_name').value,
+        phone: document.getElementById('phone').value,
+        date: document.getElementById('date').value,
+        time: document.getElementById('time').value,
+        notes: document.getElementById('notes').value
+    };
+    
+    console.log('Yuborilayotgan ma\'lumot:', data);
+    
+    fetch('/api/book/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log('Javob:', data);
+        const messageDiv = document.getElementById('message');
+        
+        if (data.success) {
+            messageDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    ${data.message}
+                </div>
+            `;
+            // Formani tozalash
+            document.getElementById('full_name').value = '';
+            document.getElementById('phone').value = '';
+            document.getElementById('notes').value = '';
+        } else {
+            messageDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    ${data.message}
+                </div>
+            `;
+        }
+    })
+    .catch(error => {
+        console.error('Xatolik:', error);
+        document.getElementById('message').innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                Xatolik yuz berdi: ${error.message}
+            </div>
+        `;
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    });
+}
+
+// Bugungi sanani belgilash
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('date').min = today;
+</script>
+{% endblock %}

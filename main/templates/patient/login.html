@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Statistika - Dental Clinic{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="glass-card" data-aos="fade-up">
+            <h2 class="mb-4">
+                <i class="fas fa-chart-bar me-3 text-primary"></i>
+                Klinika statistikasi
+            </h2>
+            
+            <div class="row">
+                <div class="col-md-3 mb-4" data-aos="fade-up" data-aos-delay="100">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <i class="fas fa-user-md fa-3x mb-3"></i>
+                            <h3>{{ stats.total_doctors }}</h3>
+                            <p>Shifokorlar</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-4" data-aos="fade-up" data-aos-delay="200">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <i class="fas fa-users fa-3x mb-3"></i>
+                            <h3>{{ stats.total_patients }}</h3>
+                            <p>Bemorlar</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-4" data-aos="fade-up" data-aos-delay="300">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body text-center">
+                            <i class="fas fa-calendar-check fa-3x mb-3"></i>
+                            <h3>{{ stats.total_appointments }}</h3>
+                            <p>Jami navbatlar</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-4" data-aos="fade-up" data-aos-delay="400">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <i class="fas fa-clock fa-3x mb-3"></i>
+                            <h3>{{ stats.today_appointments }}</h3>
+                            <p>Bugungi navbatlar</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-md-6 mb-4" data-aos="fade-right">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5>Navbatlar holati</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-4" data-aos="fade-left">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5>Shifokorlar bo'yicha navbatlar</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="doctorChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-12" data-aos="fade-up">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5>Haftalik statistika</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="weeklyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Status chart (Doiraviy diagramma)
+    new Chart(document.getElementById('statusChart'), {
+        type: 'pie',
+        data: {
+            labels: ['Kutilmoqda', 'Tasdiqlangan', 'Bajarilgan', 'Bekor qilingan'],
+            datasets: [{
+                data: [
+                    {{ stats.appointments_by_status.pending }},
+                    {{ stats.appointments_by_status.confirmed }},
+                    {{ stats.appointments_by_status.completed }},
+                    {{ stats.appointments_by_status.cancelled }}
+                ],
+                backgroundColor: ['#FDCB6E', '#00B894', '#2A73FF', '#FF7675']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                }
+            }
+        }
+    });
+    
+    // Doctor chart (Ustunli diagramma)
+    new Chart(document.getElementById('doctorChart'), {
+        type: 'bar',
+        data: {
+            labels: [{% for item in stats.appointments_by_doctor %}'{{ item.doctor }}',{% endfor %}],
+            datasets: [{
+                label: 'Navbatlar soni',
+                data: [{% for item in stats.appointments_by_doctor %}{{ item.count }},{% endfor %}],
+                backgroundColor: '#2A73FF',
+                borderRadius: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+
+    // Haftalik statistika (Chiziqli diagramma)
+    fetch('/api/statistics/')
+        .then(response => response.json())
+        .then(data => {
+            new Chart(document.getElementById('weeklyChart'), {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Navbatlar soni',
+                        data: data.data,
+                        borderColor: '#2A73FF',
+                        backgroundColor: 'rgba(42, 115, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        });
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Bosh sahifa - Dental Clinic{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="glass-card" data-aos="fade-up">
+            <h1 class="text-center mb-5" data-aos="zoom-in" data-aos-delay="200">
+                <i class="fas fa-calendar-check me-3 text-primary"></i>
+                Stomatologiya klinikasiga onlayn navbat
+            </h1>
+            
+            <div class="row" id="doctors-list">
+                <div class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Yuklanmoqda...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.getElementById('doctors-list');
+        
+        if (!container) {
+            console.error('doctors-list elementi topilmadi!');
+            return;
+        }
+        
+        fetch('/api/doctors/')
+            .then(response => response.json())
+            .then(doctors => {
+                container.innerHTML = '';
+                
+                if (doctors.length === 0) {
+                    container.innerHTML = '<div class="col-12 text-center"><p class="lead">Hozircha shifokorlar mavjud emas</p></div>';
+                    return;
+                }
+                
+                doctors.forEach((doctor, index) => {
+                    container.innerHTML += `
+                        <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="${index * 100}">
+                            <div class="doctor-card">
+                                <div class="card-body">
+                                    <div class="medical-logo mb-3">
+                                        <i class="fas fa-user-md"></i>
+                                        <i class="fas fa-stethoscope"></i>
+                                    </div>
+                                    <h5>Dr. ${doctor.name}</h5>
+                                    <p><i class="fas fa-stethoscope"></i> ${doctor.specialization}</p>
+                                    <p><i class="fas fa-briefcase"></i> Tajriba: ${doctor.experience} yil</p>
+                                    <a href="/doctor/${doctor.id}/" class="btn-gradient">
+                                        <i class="fas fa-calendar-plus"></i>
+                                        Navbatga yozilish
+                                        <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            })
+            .catch(error => {
+                console.error('Xatolik:', error);
+                container.innerHTML = '<div class="col-12 text-center text-danger">Xatolik yuz berdi</div>';
+            });
+    });
+</script>
+{% endblock %}
